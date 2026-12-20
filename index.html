@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Annotated Catholic Bible</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Annotated Catholic Bible</div>
+    <div class="controls">
+      <input type="search" id="search-input" placeholder="Search verses or notes..." aria-label="Search" />
+      <select id="book-select" aria-label="Book"></select>
+      <select id="chapter-select" aria-label="Chapter"></select>
+      <select id="translation-select" aria-label="Translation">
+        <option value="dra">Douay-Rheims (DRA)</option>
+      </select>
+    </div>
+  </header>
+
+  <main class="layout">
+    <article id="reader" class="reader"></article>
+
+    <aside id="drawer" class="drawer hidden">
+      <div class="drawer-header">
+        <h3 id="drawer-title">Context & Notes</h3>
+        <button id="close-drawer" aria-label="Close">×</button>
+      </div>
+      <div id="drawer-body"></div>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,31 @@
+{
+  "code": "DRA",
+  "name": "Douay-Rheims (1899)",
+  "books": [
+    {
+      "book_number": 47,
+      "book_name": "Matthew",
+      "chapters": {
+        "5": [
+          { "v": 1, "id": 47005001, "text": "And seeing the multitudes, he went up into a mountain, and when he was set down, his disciples came unto him." },
+          { "v": 2, "id": 47005002, "text": "And opening his mouth, he taught them, saying:" },
+          { "v": 3, "id": 47005003, "text": "Blessed are the poor in spirit: for theirs is the kingdom of heaven." },
+          { "v": 4, "id": 47005004, "text": "Blessed are the meek: for they shall possess the land." },
+          { "v": 5, "id": 47005005, "text": "Blessed are they that mourn: for they shall be comforted." },
+          { "v": 6, "id": 47005006, "text": "Blessed are they that hunger and thirst after justice: for they shall have their fill." }
+        ]
+      }
+    },
+    {
+      "book_number": 17,
+      "book_name": "Tobit",
+      "chapters": {
+        "1": [
+          { "v": 1, "id": 17001001, "text": "Tobias of the tribe and city of Nephtali, (which is in the upper parts of Galilee above Naasson, beyond the way that leadeth to the west, having on the right hand the city of Sephet,)" },
+          { "v": 2, "id": 17001002, "text": "When he was made captive in the days of Salmanasar king of the Assyrians, even in his captivity, forsook not the way of truth." },
+          { "v": 3, "id": 17001003, "text": "But every day gave all he could get to his brethren his fellow captives, that were of his kindred." }
+        ]
+      }
+    }
+  ]
+}
