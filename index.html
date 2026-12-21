@@ -10,17 +10,25 @@
   <header class="topbar">
     <div class="brand">Annotated Catholic Bible</div>
     <div class="controls">
+      <button id="toggle-view-btn" class="view-btn" title="Switch between Scripture Reader and standalone Notes View">Notes View</button>
+      <button id="rosary-view-btn" class="view-btn" title="Pray the Rosary with daily liturgical mystery suggestions">Rosary</button>
       <input type="search" id="search-input" placeholder="Search verses or notes..." aria-label="Search" />
       <select id="book-select" aria-label="Book"></select>
       <select id="chapter-select" aria-label="Chapter"></select>
       <select id="translation-select" aria-label="Translation">
-        <option value="dra">Douay-Rheims (DRA)</option>
+        <option value="dra">Douay-Rheims (ODR)</option>
       </select>
+      <label class="toggle-label" title="Show/hide historic 1609/1582 Douay-Rheims commentary">
+        <input type="checkbox" id="toggle-odr" checked />
+        1609 Notes
+      </label>
     </div>
   </header>
 
   <main class="layout">
     <article id="reader" class="reader"></article>
+    <section id="notes-view" class="notes-view hidden"></section>
+    <section id="rosary-view" class="rosary-view hidden"></section>
 
     <aside id="drawer" class="drawer hidden">
       <div class="drawer-header">
@@ -31,6 +39,7 @@
     </aside>
   </main>
 
+  <script src="rosary.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

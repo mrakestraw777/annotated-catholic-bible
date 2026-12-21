@@ -2,11 +2,17 @@
   {
     "id": "ann-1",
     "canonical_id": 47005004,
+    "source": "Personal — Greek word study",
     "selected_text": "meek",
     "expanded_gloss": "people who know how to wield their swords but keep them sheathed",
     "commentary": "Greek: praus (πραΰς). Often used for trained warhorses that are fully powerful yet completely under the rider's control—strength under restraint, not weakness.",
+    "meta_notes": "",
     "cross_refs": [
-      { "canonical_id": 17001002, "label": "Tobit 1:2", "note": "Faithfulness and quiet restraint under captivity." }
+      {
+        "canonical_id": 17001002,
+        "label": "Tobit 1:2",
+        "note": "Faithfulness and quiet restraint under captivity."
+      }
     ]
   }
 ]

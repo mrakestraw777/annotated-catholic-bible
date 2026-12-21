@@ -1,0 +1,46 @@
+{
+  "joyful": {
+    "name": "Joyful Mysteries",
+    "subtitle": "Mondays, Saturdays, Sundays of Advent & Christmas",
+    "mysteries": [
+      { "num": 1, "title": "The Annunciation", "fruit": "Humility", "ref": "Luke 1:26–38", "cid": 49001026 },
+      { "num": 2, "title": "The Visitation", "fruit": "Love of Neighbor", "ref": "Luke 1:39–56", "cid": 49001039 },
+      { "num": 3, "title": "The Nativity", "fruit": "Poverty of Spirit", "ref": "Luke 2:1–20", "cid": 49002001 },
+      { "num": 4, "title": "The Presentation", "fruit": "Purity & Obedience", "ref": "Luke 2:22–38", "cid": 49002022 },
+      { "num": 5, "title": "Finding in the Temple", "fruit": "Joy in Finding Jesus", "ref": "Luke 2:41–52", "cid": 49002041 }
+    ]
+  },
+  "luminous": {
+    "name": "Luminous Mysteries",
+    "subtitle": "Thursdays (Ordinary Time)",
+    "mysteries": [
+      { "num": 1, "title": "Baptism of Jesus in the Jordan", "fruit": "Openness to the Holy Spirit", "ref": "Matthew 3:13–17", "cid": 47003013 },
+      { "num": 2, "title": "The Wedding Feast at Cana", "fruit": "To Jesus through Mary", "ref": "John 2:1–11", "cid": 50002001 },
+      { "num": 3, "title": "Proclamation of the Kingdom", "fruit": "Repentance & Trust in God", "ref": "Mark 1:14–15", "cid": 48001014 },
+      { "num": 4, "title": "The Transfiguration", "fruit": "Desire for Holiness", "ref": "Luke 9:28–36", "cid": 49009028 },
+      { "num": 5, "title": "Institution of the Eucharist", "fruit": "Adoration", "ref": "Matthew 26:26–29", "cid": 47026026 }
+    ]
+  },
+  "sorrowful": {
+    "name": "Sorrowful Mysteries",
+    "subtitle": "Tuesdays, Fridays, Sundays of Lent",
+    "mysteries": [
+      { "num": 1, "title": "The Agony in the Garden", "fruit": "Sorrow for Sin & Conformity to God's Will", "ref": "Matthew 26:36–46", "cid": 47026036 },
+      { "num": 2, "title": "The Scourging at the Pillar", "fruit": "Purity & Mortification", "ref": "John 19:1", "cid": 50019001 },
+      { "num": 3, "title": "The Crowning with Thorns", "fruit": "Moral Courage", "ref": "Matthew 27:27–31", "cid": 47027027 },
+      { "num": 4, "title": "The Carrying of the Cross", "fruit": "Patience in Suffering", "ref": "Luke 23:26–32", "cid": 49023026 },
+      { "num": 5, "title": "The Crucifixion and Death", "fruit": "Final Perseverance & Forgiveness", "ref": "John 19:17–30", "cid": 50019017 }
+    ]
+  },
+  "glorious": {
+    "name": "Glorious Mysteries",
+    "subtitle": "Wednesdays, Sundays (Ordinary Time & Easter)",
+    "mysteries": [
+      { "num": 1, "title": "The Resurrection", "fruit": "Faith", "ref": "Matthew 28:1–10", "cid": 47028001 },
+      { "num": 2, "title": "The Ascension", "fruit": "Hope & Desire for Heaven", "ref": "Acts 1:6–11", "cid": 51001006 },
+      { "num": 3, "title": "The Descent of the Holy Spirit", "fruit": "Wisdom & Love of God", "ref": "Acts 2:1–4", "cid": 51002001 },
+      { "num": 4, "title": "The Assumption of Mary", "fruit": "Grace of a Happy Death", "ref": "Apocalypse 12:1", "cid": 73012001 },
+      { "num": 5, "title": "The Coronation of Mary", "fruit": "Trust in Mary's Intercession", "ref": "Apocalypse 12:1–6", "cid": 73012001 }
+    ]
+  }
+}

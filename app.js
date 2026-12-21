@@ -1,26 +1,76 @@
 let currentTranslation = null;
 let annotations = [];
+let odrAnnotations = {};
+let bookNameByNum = {};
+let isNotesView = false;
+let isRosaryView = false;
+let rosaryData = null;
+let activeRosaryKey = null;
+let jumpHistory = [];
 
+const toggleViewBtn = document.getElementById("toggle-view-btn");
 const bookSelect = document.getElementById("book-select");
 const chapterSelect = document.getElementById("chapter-select");
 const translationSelect = document.getElementById("translation-select");
 const searchInput = document.getElementById("search-input");
+const toggleOdr = document.getElementById("toggle-odr");
 const reader = document.getElementById("reader");
+const notesView = document.getElementById("notes-view");
+const rosaryView = document.getElementById("rosary-view");
+const rosaryViewBtn = document.getElementById("rosary-view-btn");
 const drawer = document.getElementById("drawer");
 const drawerTitle = document.getElementById("drawer-title");
 const drawerBody = document.getElementById("drawer-body");
 
 async function init() {
-  const annRes = await fetch("data/annotations.json");
+  const [annRes, odrRes, rosRes] = await Promise.all([
+    fetch("data/annotations.json"),
+    fetch("data/odr_annotations.json"),
+    fetch("data/rosary.json"),
+  ]);
   annotations = await annRes.json();
+  odrAnnotations = await odrRes.json();
+  rosaryData = await rosRes.json();
   await loadTranslation(translationSelect.value);
 }
 
 async function loadTranslation(code) {
   const res = await fetch(`data/translations/${code}.json`);
   currentTranslation = await res.json();
+  bookNameByNum = {};
+  currentTranslation.books.forEach((b) => {
+    bookNameByNum[b.book_number] = b.book_name;
+  });
   populateBooks();
-  renderChapter();
+  if (!applyHashRoute()) {
+    renderChapter();
+  }
+}
+
+function applyHashRoute() {
+  const raw = window.location.hash.replace("#", "").trim();
+  if (!raw) return false;
+  if (raw === "notes") {
+    setView(true);
+    return true;
+  }
+  if (raw === "rosary") {
+    setRosaryView(true);
+    return true;
+  }
+  const cid = Number(raw);
+  if (!Number.isFinite(cid) || cid <= 0) return false;
+  jumpToCanonicalId(cid, false);
+  return true;
+}
+
+function formatRef(cid) {
+  const num = Number(cid);
+  const bookNum = Math.floor(num / 1_000_000);
+  const chNum = Math.floor((num % 1_000_000) / 1000);
+  const vNum = num % 1000;
+  const name = bookNameByNum[bookNum] || `Book ${bookNum}`;
+  return `${name} ${chNum}:${vNum}`;
 }
 
 function populateBooks() {
@@ -45,10 +95,38 @@ function populateChapters() {
   });
 }
 
-function renderChapter() {
-  const book = currentTranslation.books[bookSelect.value];
+function getAdjacentChapter(step) {
+  const bIdx = Number(bookSelect.value);
+  const book = currentTranslation.books[bIdx];
+  const chapters = Object.keys(book.chapters);
+  const cIdx = chapters.indexOf(chapterSelect.value);
+
+  if (cIdx + step >= 0 && cIdx + step < chapters.length) {
+    return { bIdx, ch: chapters[cIdx + step] };
+  }
+  const nextBIdx = bIdx + step;
+  if (nextBIdx < 0 || nextBIdx >= currentTranslation.books.length) return null;
+  const nextChapters = Object.keys(currentTranslation.books[nextBIdx].chapters);
+  return {
+    bIdx: nextBIdx,
+    ch: step > 0 ? nextChapters[0] : nextChapters[nextChapters.length - 1],
+  };
+}
+
+function renderChapter(highlightCid = null, updateHash = true) {
+  const bIdx = Number(bookSelect.value);
+  const book = currentTranslation.books[bIdx];
   const ch = chapterSelect.value;
   const verses = book.chapters[ch];
+  const showOdr = toggleOdr.checked;
+
+  if (updateHash) {
+    const cid = highlightCid || (book.book_number * 1_000_000 + Number(ch) * 1000);
+    const targetHash = `#${cid}`;
+    if (window.location.hash !== targetHash) {
+      history.pushState(null, "", targetHash);
+    }
+  }
 
   reader.innerHTML = `<h1>${book.book_name} ${ch}</h1>`;
   verses.forEach((v) => {
@@ -65,9 +143,177 @@ function renderChapter() {
       html = html.replace(target, replacement);
     });
 
-    span.innerHTML = `<span class="verse-num">${v.v}</span>${html} `;
+    const odrNotes = showOdr ? odrAnnotations[String(v.id)] : null;
+    const odrHtml = odrNotes
+      ? `<span class="odr-marker" data-odr-cid="${v.id}" title="View 1609/1582 note">†</span>`
+      : "";
+    const backlinks = getBacklinks(v.id);
+    const backlinkHtml = backlinks.length
+      ? `<span class="backlink-marker" data-backlink-cid="${v.id}" title="Referenced by ${backlinks.length} note(s)">⇄</span>`
+      : "";
+
+    span.innerHTML = `<span class="verse-num">${v.v}</span>${html}${odrHtml}${backlinkHtml} `;
     reader.appendChild(span);
   });
+
+  const prev = getAdjacentChapter(-1);
+  const next = getAdjacentChapter(1);
+  const nav = document.createElement("nav");
+  nav.className = "chapter-nav";
+  nav.innerHTML = `
+    <button class="nav-btn" id="prev-ch-btn" ${prev ? "" : "disabled"}>← ${prev ? `${currentTranslation.books[prev.bIdx].book_name} ${prev.ch}` : "Start"}</button>
+    <button class="nav-btn" id="next-ch-btn" ${next ? "" : "disabled"}>${next ? `${currentTranslation.books[next.bIdx].book_name} ${next.ch}` : "End"} →</button>
+  `;
+  reader.appendChild(nav);
+
+  document.getElementById("prev-ch-btn").onclick = () => {
+    if (!prev) return;
+    bookSelect.value = prev.bIdx;
+    populateChapters();
+    chapterSelect.value = prev.ch;
+    renderChapter();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+  document.getElementById("next-ch-btn").onclick = () => {
+    if (!next) return;
+    bookSelect.value = next.bIdx;
+    populateChapters();
+    chapterSelect.value = next.ch;
+    renderChapter();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  if (highlightCid) {
+    const targetVerse = reader.querySelector(`.verse[data-canonical-id="${highlightCid}"]`);
+    if (targetVerse) {
+      targetVerse.classList.add("verse-highlight");
+      targetVerse.scrollIntoView({ behavior: "smooth", block: "center" });
+      setTimeout(() => targetVerse.classList.remove("verse-highlight"), 2500);
+    }
+  }
+}
+
+function renderNotesView(filterQuery = "") {
+  const q = filterQuery.trim().toLowerCase();
+  const showOdr = toggleOdr.checked;
+  let html = `<h1>Study Notes</h1>`;
+
+  const matchingPersonal = annotations.filter((a) => {
+    if (!q) return true;
+    const source = a.source || "Personal";
+    const hay = `${formatRef(a.canonical_id)} ${source} ${a.selected_text} ${a.expanded_gloss || ""} ${a.commentary || ""}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  html += `<div class="notes-section-title">Personal Notes (${matchingPersonal.length})</div>`;
+  if (!matchingPersonal.length) {
+    html += `<p style="color:var(--muted);">No matching personal notes.</p>`;
+  } else {
+    html += matchingPersonal
+      .map((a) => {
+        const ref = formatRef(a.canonical_id);
+        const source = a.source || "Personal";
+        return `<div class="note-card">
+          <div class="note-card-header">
+            <a class="note-verse-link" href="#${a.canonical_id}" data-cid="${a.canonical_id}">${escapeHtml(ref)} →</a>
+            <span class="note-badge">${escapeHtml(source)}</span>
+          </div>
+          <div><strong>"${escapeHtml(a.selected_text)}"</strong></div>
+          ${a.expanded_gloss ? `<div class="note-gloss">→ [${escapeHtml(a.expanded_gloss)}]</div>` : ""}
+          ${a.commentary ? `<div>${escapeHtml(a.commentary)}</div>` : ""}
+        </div>`;
+      })
+      .join("");
+  }
+
+  if (showOdr) {
+    const odrItems = [];
+    for (const [cid, list] of Object.entries(odrAnnotations)) {
+      const ref = formatRef(cid);
+      for (const n of list) {
+        if (q) {
+          const hay = `${ref} Douay-Rheims 1609 1582 ${n.title || ""} ${n.text || ""}`.toLowerCase();
+          if (!hay.includes(q)) continue;
+        }
+        odrItems.push({ cid, ref, ...n });
+      }
+    }
+    odrItems.sort((a, b) => Number(a.cid) - Number(b.cid));
+
+    html += `<div class="notes-section-title">1609/1582 Douay-Rheims Notes (${odrItems.length})</div>`;
+    const preview = odrItems.slice(0, 150);
+    html += preview
+      .map((n) => {
+        const marginHtml =
+          n.margin_notes && n.margin_notes.length
+            ? `<div class="odr-margin">${n.margin_notes.map(escapeHtml).join(" • ")}</div>`
+            : "";
+        return `<div class="note-card">
+          <div class="note-card-header">
+            <a class="note-verse-link" href="#${n.cid}" data-cid="${n.cid}">${escapeHtml(n.ref)} →</a>
+            <span class="note-badge">Douay-Rheims (1609/1582)</span>
+          </div>
+          ${n.title ? `<div class="odr-note-title">${escapeHtml(n.title)}</div>` : ""}
+          <div>${escapeHtml(n.text)}</div>
+          ${marginHtml}
+        </div>`;
+      })
+      .join("");
+
+    if (odrItems.length > preview.length) {
+      html += `<p style="color:var(--muted); font-size:0.88rem;">Showing first ${preview.length} of ${odrItems.length} notes. Use the search bar to filter.</p>`;
+    }
+  }
+
+  notesView.innerHTML = html;
+}
+
+function setView(notesMode, updateHash = true) {
+  isNotesView = notesMode;
+  isRosaryView = false;
+  rosaryView.classList.add("hidden");
+  rosaryViewBtn.classList.remove("active");
+  toggleViewBtn.classList.toggle("active", isNotesView);
+  toggleViewBtn.textContent = isNotesView ? "Scripture View" : "Notes View";
+  reader.classList.toggle("hidden", isNotesView);
+  notesView.classList.toggle("hidden", !isNotesView);
+  bookSelect.classList.toggle("hidden", isNotesView);
+  chapterSelect.classList.toggle("hidden", isNotesView);
+  if (isNotesView) {
+    drawer.classList.add("hidden");
+    if (updateHash) history.replaceState(null, "", "#notes");
+    renderNotesView(searchInput.value);
+  }
+}
+
+
+function getBacklinks(cid) {
+  const numCid = Number(cid);
+  const hits = [];
+  annotations.forEach((ann) => {
+    if (!ann.cross_refs) return;
+    ann.cross_refs.forEach((ref) => {
+      if (Number(ref.canonical_id) === numCid) {
+        hits.push({ ann, note: ref.note || "" });
+      }
+    });
+  });
+  return hits;
+}
+
+function openBacklinksDrawer(cid) {
+  const hits = getBacklinks(cid);
+  if (!hits.length) return;
+  drawer.classList.remove("hidden");
+  drawerTitle.textContent = `Referenced in (${hits.length})`;
+  let html = hits.map(({ ann, note }) => {
+    const label = formatRef(ann.canonical_id);
+    return `<div class="backlink-item">
+      <span class="ref-chip" data-cid="${ann.canonical_id}">${escapeHtml(label)} — "${escapeHtml(ann.selected_text)}"</span>
+      ${note ? `<div class="backlink-note">${escapeHtml(note)}</div>` : ""}
+    </div>`;
+  }).join("");
+  drawerBody.innerHTML = html;
 }
 
 function escapeHtml(str) {
@@ -91,13 +337,26 @@ reader.addEventListener("click", (e) => {
     target.textContent = ann.selected_text;
     target.classList.remove("gloss-expanded");
     target.classList.add("gloss-trigger");
+  } else if (target.classList.contains("odr-marker")) {
+    openOdrDrawer(target.dataset.odrCid);
+  } else if (target.classList.contains("backlink-marker")) {
+    openBacklinksDrawer(target.dataset.backlinkCid);
   }
 });
 
+notesView.addEventListener("click", (e) => {
+  const link = e.target.closest(".note-verse-link");
+  if (!link) return;
+  e.preventDefault();
+  jumpToCanonicalId(Number(link.dataset.cid));
+});
+
 function openDrawer(ann) {
+  const source = ann.source || "Personal";
   drawer.classList.remove("hidden");
   drawerTitle.textContent = `"${ann.selected_text}"`;
-  let html = ann.commentary ? `<p>${escapeHtml(ann.commentary)}</p>` : "";
+  let html = `<div class="drawer-source">Source: ${escapeHtml(source)}</div>`;
+  html += ann.commentary ? `<p>${escapeHtml(ann.commentary)}</p>` : "";
   if (ann.cross_refs && ann.cross_refs.length) {
     html += `<div><strong>Related passages:</strong><br/>`;
     ann.cross_refs.forEach((ref) => {
@@ -105,29 +364,76 @@ function openDrawer(ann) {
     });
     html += `</div>`;
   }
-  drawerBody.innerHTML = html || "<p>No commentary yet.</p>";
+  drawerBody.innerHTML = html;
+}
+
+function openOdrDrawer(cid) {
+  const notes = odrAnnotations[String(cid)];
+  if (!notes) return;
+  drawer.classList.remove("hidden");
+  drawerTitle.textContent = `${formatRef(cid)}`;
+  const sourceHtml = `<div class="drawer-source">Source: Douay-Rheims (1609/1582)</div>`;
+  drawerBody.innerHTML = sourceHtml + notes
+    .map((n) => {
+      const marginHtml =
+        n.margin_notes && n.margin_notes.length
+          ? `<div class="odr-margin">${n.margin_notes.map(escapeHtml).join(" • ")}</div>`
+          : "";
+      return `<div class="odr-note-block">
+        ${n.title ? `<div class="odr-note-title">${escapeHtml(n.title)}</div>` : ""}
+        <div>${escapeHtml(n.text)}</div>
+        ${marginHtml}
+      </div>`;
+    })
+    .join("");
 }
 
 drawerBody.addEventListener("click", (e) => {
-  if (e.target.classList.contains("ref-chip")) {
-    jumpToCanonicalId(Number(e.target.dataset.cid));
+  if (e.target.classList.contains("back-chip")) {
+    const prevCid = jumpHistory.pop();
+    if (prevCid) {
+      jumpToCanonicalId(prevCid, true);
+      updateBackButton();
+    }
+  } else if (e.target.classList.contains("ref-chip")) {
+    const currentHashCid = Number(window.location.hash.replace("#", ""));
+    if (currentHashCid) jumpHistory.push(currentHashCid);
+    jumpToCanonicalId(Number(e.target.dataset.cid), true);
+    updateBackButton();
   } else if (e.target.closest(".search-result")) {
-    jumpToCanonicalId(Number(e.target.closest(".search-result").dataset.cid));
+    jumpToCanonicalId(Number(e.target.closest(".search-result").dataset.cid), true);
   }
 });
 
-function jumpToCanonicalId(cid) {
+function updateBackButton() {
+  const existing = drawerBody.querySelector(".back-chip");
+  if (existing) existing.remove();
+  if (!jumpHistory.length) return;
+  const prevCid = jumpHistory[jumpHistory.length - 1];
+  const btn = document.createElement("button");
+  btn.className = "back-chip";
+  btn.type = "button";
+  btn.textContent = `← Back to ${formatRef(prevCid)}`;
+  drawerBody.prepend(btn);
+}
+
+function jumpToCanonicalId(cid, updateHash = true) {
   const bookNum = Math.floor(cid / 1_000_000);
   const chNum = Math.floor((cid % 1_000_000) / 1000);
   const bIdx = currentTranslation.books.findIndex((b) => b.book_number === bookNum);
   if (bIdx === -1) return;
+  setView(false, false);
   bookSelect.value = bIdx;
   populateChapters();
   chapterSelect.value = String(chNum);
-  renderChapter();
+  renderChapter(cid % 1000 > 0 ? cid : null, updateHash);
 }
 
 function runSearch(query) {
+  if (isNotesView) {
+    renderNotesView(query);
+    return;
+  }
   const q = query.trim().toLowerCase();
   if (!q) {
     drawer.classList.add("hidden");
@@ -144,9 +450,10 @@ function runSearch(query) {
     });
   });
   annotations.forEach((ann) => {
-    const combined = `${ann.selected_text} ${ann.expanded_gloss || ""} ${ann.commentary || ""}`.toLowerCase();
+    const source = ann.source || "Personal";
+    const combined = `${source} ${ann.selected_text} ${ann.expanded_gloss || ""} ${ann.commentary || ""}`.toLowerCase();
     if (combined.includes(q)) {
-      results.push({ cid: ann.canonical_id, label: `Note on "${ann.selected_text}"`, snippet: ann.expanded_gloss || ann.commentary });
+      results.push({ cid: ann.canonical_id, label: `[${source}] "${ann.selected_text}" (${formatRef(ann.canonical_id)})`, snippet: ann.expanded_gloss || ann.commentary });
     }
   });
 
@@ -157,14 +464,96 @@ function runSearch(query) {
     return;
   }
   drawerBody.innerHTML = results
+    .slice(0, 100)
     .map((r) => `<div class="search-result" data-cid="${r.cid}"><div class="search-meta">${escapeHtml(r.label)}</div><div>${escapeHtml(r.snippet)}</div></div>`)
     .join("");
 }
 
+toggleViewBtn.onclick = () => {
+  const next = !isNotesView;
+  setView(next);
+  if (!next) renderChapter();
+};
 document.getElementById("close-drawer").onclick = () => drawer.classList.add("hidden");
 bookSelect.onchange = () => { populateChapters(); renderChapter(); };
-chapterSelect.onchange = renderChapter;
+chapterSelect.onchange = () => renderChapter();
 translationSelect.onchange = () => loadTranslation(translationSelect.value);
+toggleOdr.onchange = () => isNotesView ? renderNotesView(searchInput.value) : renderChapter();
 searchInput.addEventListener("input", (e) => runSearch(e.target.value));
+window.addEventListener("hashchange", applyHashRoute);
+
+
+function setRosaryView(on, updateHash = true) {
+  isRosaryView = on;
+  isNotesView = false;
+  notesView.classList.add("hidden");
+  toggleViewBtn.classList.remove("active");
+  toggleViewBtn.textContent = "Notes View";
+  rosaryViewBtn.classList.toggle("active", on);
+  reader.classList.toggle("hidden", on);
+  rosaryView.classList.toggle("hidden", !on);
+  bookSelect.classList.toggle("hidden", on);
+  chapterSelect.classList.toggle("hidden", on);
+  if (on) {
+    drawer.classList.add("hidden");
+    if (updateHash) history.replaceState(null, "", "#rosary");
+    renderRosaryView(new Date(), activeRosaryKey);
+  }
+}
+
+function renderRosaryView(dateObj, overrideKey = null) {
+  if (!rosaryData) return;
+  const info = getLiturgicalInfo(dateObj);
+  const key = overrideKey || info.key;
+  activeRosaryKey = key;
+  const set = rosaryData[key];
+  const dateStr = dateObj.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" });
+  const isSuggested = key === info.key;
+
+  const tabsHtml = ["joyful", "luminous", "sorrowful", "glorious"].map((k) => {
+    const label = rosaryData[k].name.replace(" Mysteries", "");
+    return `<button class="rosary-tab ${k === key ? "active" : ""}" data-rosary-key="${k}">${label}</button>`;
+  }).join("");
+
+  const cardsHtml = set.mysteries.map((m) => `
+    <div class="mystery-card">
+      <div class="mystery-header">
+        <span class="mystery-title">${m.num}. ${escapeHtml(m.title)}</span>
+        <a class="note-verse-link" href="#${m.cid}" data-cid="${m.cid}">${escapeHtml(m.ref)} →</a>
+      </div>
+      <div class="mystery-fruit"><strong>Fruit:</strong> ${escapeHtml(m.fruit)}</div>
+    </div>
+  `).join("");
+
+  rosaryView.innerHTML = `
+    <h1>${escapeHtml(set.name)}</h1>
+    <div class="rosary-meta">
+      <span>${escapeHtml(dateStr)}</span>
+      <span class="rosary-badge">${escapeHtml(info.reason)}${isSuggested ? " • Recommended Today" : ""}</span>
+    </div>
+    <div class="rosary-tabs">${tabsHtml}</div>
+    ${cardsHtml}
+  `;
+}
+
+rosaryViewBtn.onclick = () => {
+  const next = !isRosaryView;
+  activeRosaryKey = null;
+  setRosaryView(next);
+  if (!next) renderChapter();
+};
+
+rosaryView.addEventListener("click", (e) => {
+  const tab = e.target.closest(".rosary-tab");
+  if (tab) {
+    renderRosaryView(new Date(), tab.dataset.rosaryKey);
+    return;
+  }
+  const link = e.target.closest(".note-verse-link");
+  if (link) {
+    e.preventDefault();
+    jumpToCanonicalId(Number(link.dataset.cid), true);
+  }
+});
 
 init();
