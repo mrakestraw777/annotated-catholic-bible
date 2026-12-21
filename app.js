@@ -5,6 +5,7 @@ let bookNameByNum = {};
 let isNotesView = false;
 let isRosaryView = false;
 let rosaryData = null;
+let prayersData = null;
 let activeRosaryKey = null;
 let jumpHistory = [];
 
@@ -23,14 +24,16 @@ const drawerTitle = document.getElementById("drawer-title");
 const drawerBody = document.getElementById("drawer-body");
 
 async function init() {
-  const [annRes, odrRes, rosRes] = await Promise.all([
+  const [annRes, odrRes, rosRes, prRes] = await Promise.all([
     fetch("data/annotations.json"),
     fetch("data/odr_annotations.json"),
     fetch("data/rosary.json"),
+    fetch("data/prayers.json"),
   ]);
   annotations = await annRes.json();
   odrAnnotations = await odrRes.json();
   rosaryData = await rosRes.json();
+  prayersData = await prRes.json();
   await loadTranslation(translationSelect.value);
 }
 
@@ -501,6 +504,20 @@ function setRosaryView(on, updateHash = true) {
   }
 }
 
+function renderPrayer(label, text) {
+  if (!text) return "";
+  return `<div class="prayer-block"><span class="prayer-label">${escapeHtml(label)}</span><p class="prayer-text">${escapeHtml(text)}</p></div>`;
+}
+
+function renderHailMarys(count) {
+  if (!prayersData || !prayersData.hail_mary) return "";
+  let out = "";
+  for (let i = 1; i <= count; i++) {
+    out += renderPrayer(`Hail Mary (${i} of ${count})`, prayersData.hail_mary);
+  }
+  return out;
+}
+
 function renderRosaryView(dateObj, overrideKey = null) {
   if (!rosaryData) return;
   const info = getLiturgicalInfo(dateObj);
@@ -515,6 +532,18 @@ function renderRosaryView(dateObj, overrideKey = null) {
     return `<button class="rosary-tab ${k === key ? "active" : ""}" data-rosary-key="${k}">${label}</button>`;
   }).join("");
 
+  const openingHtml = prayersData ? `
+    <div class="rosary-section">
+      <h2>Opening Prayers</h2>
+      ${renderPrayer("Sign of the Cross", prayersData.sign_of_cross)}
+      ${renderPrayer("The Apostles’ Creed", prayersData.apostles_creed)}
+      ${renderPrayer("Our Father", prayersData.our_father)}
+      ${renderHailMarys(3)}
+      ${renderPrayer("Glory Be", prayersData.glory_be)}
+      ${renderPrayer("Fatima Prayer", prayersData.fatima)}
+    </div>
+  ` : "";
+
   const cardsHtml = set.mysteries.map((m) => `
     <div class="mystery-card">
       <div class="mystery-header">
@@ -522,8 +551,32 @@ function renderRosaryView(dateObj, overrideKey = null) {
         <a class="note-verse-link" href="#${m.cid}" data-cid="${m.cid}">${escapeHtml(m.ref)} →</a>
       </div>
       <div class="mystery-fruit"><strong>Fruit:</strong> ${escapeHtml(m.fruit)}</div>
+      ${prayersData ? `
+        <details class="decade-toggle" open>
+          <summary>Pray Decade ${m.num}</summary>
+          ${renderPrayer("Our Father", prayersData.our_father)}
+          ${renderHailMarys(10)}
+          ${renderPrayer("Glory Be", prayersData.glory_be)}
+          ${renderPrayer("Fatima Prayer", prayersData.fatima)}
+        </details>
+      ` : ""}
     </div>
   `).join("");
+
+  const closingHtml = prayersData ? `
+    <div class="rosary-section">
+      <h2>Closing Prayers</h2>
+      ${renderPrayer("Hail, Holy Queen", prayersData.hail_holy_queen)}
+      ${renderPrayer("Concluding Prayer", prayersData.concluding)}
+      ${renderPrayer("Sign of the Cross", prayersData.sign_of_cross)}
+      <details class="decade-toggle">
+        <summary>Optional Prayers (Fatima Prayer #2, Litany, Memorare)</summary>
+        ${renderPrayer("Fatima Prayer #2", prayersData.fatima_2)}
+        ${renderPrayer("Litany of the Blessed Virgin Mary", prayersData.litany)}
+        ${renderPrayer("Memorare of St. Bernard", prayersData.memorare)}
+      </details>
+    </div>
+  ` : "";
 
   rosaryView.innerHTML = `
     <h1>${escapeHtml(set.name)}</h1>
@@ -532,7 +585,9 @@ function renderRosaryView(dateObj, overrideKey = null) {
       <span class="rosary-badge">${escapeHtml(info.reason)}${isSuggested ? " • Recommended Today" : ""}</span>
     </div>
     <div class="rosary-tabs">${tabsHtml}</div>
+    ${openingHtml}
     ${cardsHtml}
+    ${closingHtml}
   `;
 }
 

@@ -397,3 +397,46 @@ input[type="search"] { width: 210px; }
   font-size: 0.88rem;
   color: var(--muted);
 }
+
+.rosary-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1rem 1.2rem;
+  margin-bottom: 1rem;
+}
+.rosary-section h2 {
+  margin: 0 0 0.65rem;
+  font-family: Georgia, serif;
+  font-size: 1.15rem;
+  color: var(--accent);
+}
+.prayer-block {
+  margin-bottom: 0.7rem;
+  line-height: 1.55;
+  font-size: 0.94rem;
+}
+.prayer-label {
+  display: block;
+  font-size: 0.74rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  margin-bottom: 0.15rem;
+}
+.prayer-text {
+  margin: 0;
+  white-space: pre-line;
+}
+.decade-toggle {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.decade-toggle summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
