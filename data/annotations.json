@@ -13,6 +13,29 @@
         "label": "Tobit 1:2",
         "note": "Faithfulness and quiet restraint under captivity."
       }
-    ]
+    ],
+    "note_type": "commentary"
+  },
+  {
+    "id": "ann-dad-1",
+    "canonical_id": 47007003,
+    "source": "Dad — Personal reflection",
+    "selected_text": "",
+    "expanded_gloss": "",
+    "commentary": "Richard Feynman famously preferred “questions that cannot be answered” over “answers that cannot be questioned.” Yet critics who quote this against religion often overlook their own secular dogma—assumptions treated as beyond challenge, such as the low-fat dietary push (which promoted hydrogenated oils and unintended trans fats far worse than saturated fats), early peanut-avoidance advice (which delayed tolerance and fueled rising allergies), or the decades-long dismissal of H. pylori as the cause of stomach ulcers. Jesus’s warning about motes and beams applies to all human blind spots; intellectual humility demands examining our own unexamined premises first.",
+    "meta_notes": "Submitted in KJV (Matthew 7:3–5). Notice the ODR translates \"mote\" and \"beam\" identically here.",
+    "cross_refs": [],
+    "note_type": "reflection"
+  },
+  {
+    "id": "ann-mote-1",
+    "canonical_id": 47007003,
+    "source": "Personal — Greek word study",
+    "selected_text": "mote|beam",
+    "expanded_gloss": "wood splinter|roof beam",
+    "commentary": "Greek: karphos (κάρφος) vs. dokos (δοκός). Karphos is a tiny dry twig, chaff, or wood splinter (Vulgate: festuca), while dokos is a massive, load-bearing roof beam (Vulgate: trabs). The pairing uses deliberate comedic hyperbole—echoing a known rabbinic proverb (b. Arakhin 16b)—to contrast a speck of sawdust with a structural timber. Crucially, Matthew 7:5 does not forbid helping a brother remove the speck; it demands removing one's own beam first so discernment is clear rather than hypocritical.",
+    "meta_notes": "Uses pipe-separated terms (mote|beam) so both contrasted words open this same note.",
+    "cross_refs": [],
+    "note_type": "translation"
   }
 ]

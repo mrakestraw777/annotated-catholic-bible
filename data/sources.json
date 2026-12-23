@@ -1,0 +1,29 @@
+[
+  {
+    "id": "src-leap-2015",
+    "title": "Randomized Trial of Peanut Consumption in Infants at Risk for Peanut Allergy (LEAP Study)",
+    "author": "Du Toit G, Roberts G, Sayre PH, et al.",
+    "source_type": "academic_paper",
+    "year": "2015",
+    "url": "https://doi.org/10.1056/NEJMoa1414850",
+    "citation_text": "New England Journal of Medicine, 372(9): 803–813."
+  },
+  {
+    "id": "src-mozaffarian-2006",
+    "title": "Trans Fatty Acids and Cardiovascular Disease",
+    "author": "Mozaffarian D, Katan MB, Ascherio A, Stampfer MJ, Willett WC",
+    "source_type": "academic_paper",
+    "year": "2006",
+    "url": "https://doi.org/10.1056/NEJMra054035",
+    "citation_text": "New England Journal of Medicine, 354(15): 1601–1613."
+  },
+  {
+    "id": "src-marshall-1984",
+    "title": "Unidentified Curved Bacilli in the Stomach of Patients with Gastritis and Peptic Ulceration",
+    "author": "Marshall BJ, Warren JR",
+    "source_type": "academic_paper",
+    "year": "1984",
+    "url": "https://doi.org/10.1016/S0140-6736(84)91816-6",
+    "citation_text": "The Lancet, 323(8390): 1311–1315."
+  }
+]

@@ -1,0 +1,26 @@
+[
+  {
+    "id": 1,
+    "annotation_id": "ann-dad-1",
+    "source_id": "src-leap-2015",
+    "locator": "pp. 803–813",
+    "stance": "supports",
+    "excerpt": "Early introduction of peanuts significantly decreased the frequency of peanut allergy development compared with avoidance."
+  },
+  {
+    "id": 2,
+    "annotation_id": "ann-dad-1",
+    "source_id": "src-mozaffarian-2006",
+    "locator": "pp. 1601–1613",
+    "stance": "supports",
+    "excerpt": "Reviews evidence linking industrially produced trans fats from partially hydrogenated oils to adverse cardiovascular risk."
+  },
+  {
+    "id": 3,
+    "annotation_id": "ann-dad-1",
+    "source_id": "src-marshall-1984",
+    "locator": "pp. 1311–1315",
+    "stance": "supports",
+    "excerpt": "Identified curved bacilli (H. pylori) associated with gastritis and peptic ulceration, challenging the stress-only consensus."
+  }
+]

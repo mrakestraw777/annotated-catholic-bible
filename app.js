@@ -141,9 +141,18 @@ function renderChapter(highlightCid = null, updateHash = true) {
     let html = escapeHtml(v.text);
 
     verseAnns.forEach((ann) => {
-      const target = escapeHtml(ann.selected_text);
-      const replacement = `<span class="gloss-trigger" data-ann-id="${ann.id}" title="Click to expand">${target}</span>`;
-      html = html.replace(target, replacement);
+      if (!ann.selected_text || !ann.selected_text.trim()) {
+        const label = ann.note_type ? ann.note_type.charAt(0).toUpperCase() + ann.note_type.slice(1) : "Note";
+        const marker = label.charAt(0);
+        html += `<sup class="verse-note-trigger" data-ann-id="${ann.id}" title="${escapeHtml(label)} (${escapeHtml(ann.source || "Personal")})">${escapeHtml(marker)}</sup>`;
+        return;
+      }
+      const phrases = ann.selected_text.split("|").map((x) => x.trim()).filter(Boolean);
+      phrases.forEach((phrase, idx) => {
+        const target = escapeHtml(phrase);
+        const replacement = `<span class="gloss-trigger" data-ann-id="${ann.id}" data-phrase-idx="${idx}" title="Click to expand">${target}</span>`;
+        html = html.replace(target, replacement);
+      });
     });
 
     const odrNotes = showOdr ? odrAnnotations[String(v.id)] : null;
@@ -189,9 +198,8 @@ function renderChapter(highlightCid = null, updateHash = true) {
   if (highlightCid) {
     const targetVerse = reader.querySelector(`.verse[data-canonical-id="${highlightCid}"]`);
     if (targetVerse) {
-      targetVerse.classList.add("verse-highlight");
+      targetVerse.classList.add("verse-active");
       targetVerse.scrollIntoView({ behavior: "smooth", block: "center" });
-      setTimeout(() => targetVerse.classList.remove("verse-highlight"), 2500);
     }
   }
 }
@@ -221,7 +229,7 @@ function renderNotesView(filterQuery = "") {
             <a class="note-verse-link" href="#${a.canonical_id}" data-cid="${a.canonical_id}">${escapeHtml(ref)} →</a>
             <span class="note-badge">${escapeHtml(source)}</span>
           </div>
-          <div><strong>"${escapeHtml(a.selected_text)}"</strong></div>
+          <div><strong>${a.selected_text ? `"${escapeHtml(a.selected_text.replaceAll("|", "\" / \""))}"` : escapeHtml(a.note_type ? a.note_type.charAt(0).toUpperCase() + a.note_type.slice(1) : "Whole-verse note")}</strong></div>
           ${a.expanded_gloss ? `<div class="note-gloss">→ [${escapeHtml(a.expanded_gloss)}]</div>` : ""}
           ${a.commentary ? `<div>${escapeHtml(a.commentary)}</div>` : ""}
         </div>`;
@@ -305,6 +313,7 @@ function getBacklinks(cid) {
 }
 
 function openBacklinksDrawer(cid) {
+  setActiveVerseHighlight(cid);
   const hits = getBacklinks(cid);
   if (!hits.length) return;
   drawer.classList.remove("hidden");
@@ -329,15 +338,23 @@ reader.addEventListener("click", (e) => {
     const ann = annotations.find((a) => a.id === target.dataset.annId);
     if (!ann) return;
     if (ann.expanded_gloss) {
-      target.textContent = `[${ann.expanded_gloss}]`;
+      const glossParts = (ann.expanded_gloss || "").split("|").map((x) => x.trim());
+      const pIdx = Number(target.dataset.phraseIdx ?? -1);
+      const gloss = (pIdx >= 0 && glossParts[pIdx]) ? glossParts[pIdx] : ann.expanded_gloss;
+      target.textContent = `[${gloss}]`;
       target.classList.remove("gloss-trigger");
       target.classList.add("gloss-expanded");
     }
     openDrawer(ann);
+  } else if (target.classList.contains("verse-note-trigger")) {
+    const ann = annotations.find((a) => a.id === target.dataset.annId);
+    if (ann) openDrawer(ann);
   } else if (target.classList.contains("gloss-expanded")) {
     const ann = annotations.find((a) => a.id === target.dataset.annId);
     if (!ann) return;
-    target.textContent = ann.selected_text;
+    const phraseParts = (ann.selected_text || "").split("|").map((x) => x.trim());
+    const pIdx = Number(target.dataset.phraseIdx ?? -1);
+    target.textContent = (pIdx >= 0 && phraseParts[pIdx]) ? phraseParts[pIdx] : ann.selected_text;
     target.classList.remove("gloss-expanded");
     target.classList.add("gloss-trigger");
   } else if (target.classList.contains("odr-marker")) {
@@ -354,10 +371,22 @@ notesView.addEventListener("click", (e) => {
   jumpToCanonicalId(Number(link.dataset.cid));
 });
 
+
+function setActiveVerseHighlight(cid) {
+  reader.querySelectorAll(".verse-active").forEach((el) => el.classList.remove("verse-active"));
+  if (!cid) return;
+  const target = reader.querySelector(`.verse[data-canonical-id="${cid}"]`);
+  if (target) {
+    target.classList.add("verse-active");
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+}
+
 function openDrawer(ann) {
+  setActiveVerseHighlight(ann.canonical_id);
   const source = ann.source || "Personal";
   drawer.classList.remove("hidden");
-  drawerTitle.textContent = `"${ann.selected_text}"`;
+  drawerTitle.textContent = ann.selected_text ? `"${ann.selected_text.replaceAll("|", "\" / \"")}"` : `${formatRef(ann.canonical_id)} (${ann.note_type ? ann.note_type.charAt(0).toUpperCase() + ann.note_type.slice(1) : "Note"})`;
   let html = `<div class="drawer-source">Source: ${escapeHtml(source)}</div>`;
   html += ann.commentary ? `<p>${escapeHtml(ann.commentary)}</p>` : "";
   if (ann.cross_refs && ann.cross_refs.length) {
@@ -371,6 +400,7 @@ function openDrawer(ann) {
 }
 
 function openOdrDrawer(cid) {
+  setActiveVerseHighlight(cid);
   const notes = odrAnnotations[String(cid)];
   if (!notes) return;
   drawer.classList.remove("hidden");
@@ -477,7 +507,7 @@ toggleViewBtn.onclick = () => {
   setView(next);
   if (!next) renderChapter();
 };
-document.getElementById("close-drawer").onclick = () => drawer.classList.add("hidden");
+document.getElementById("close-drawer").onclick = () => { drawer.classList.add("hidden"); setActiveVerseHighlight(null); };
 bookSelect.onchange = () => { populateChapters(); renderChapter(); };
 chapterSelect.onchange = () => renderChapter();
 translationSelect.onchange = () => loadTranslation(translationSelect.value);
@@ -544,24 +574,40 @@ function renderRosaryView(dateObj, overrideKey = null) {
     </div>
   ` : "";
 
-  const cardsHtml = set.mysteries.map((m) => `
+  const cardsHtml = set.mysteries.map((m) => {
+    const beadsHtml = (m.beads && m.beads.length)
+      ? `<div class="bead-list">${m.beads.map((b) => `
+          <div class="bead-row">
+            <div class="bead-header">
+              <span class="bead-num">${b.num}.</span>
+              <a class="bead-ref note-verse-link" href="#${b.cid}" data-cid="${b.cid}">${escapeHtml(b.ref)}</a>
+            </div>
+            <p class="bead-scripture">${escapeHtml(b.text)}</p>
+            ${prayersData ? renderPrayer("Hail Mary", prayersData.hail_mary) : ""}
+          </div>
+        `).join("")}</div>`
+      : (prayersData ? renderHailMarys(10) : "");
+
+    return `
     <div class="mystery-card">
       <div class="mystery-header">
         <span class="mystery-title">${m.num}. ${escapeHtml(m.title)}</span>
         <a class="note-verse-link" href="#${m.cid}" data-cid="${m.cid}">${escapeHtml(m.ref)} →</a>
       </div>
+      ${m.summary ? `<p class="mystery-summary">${escapeHtml(m.summary)}</p>` : ""}
       <div class="mystery-fruit"><strong>Fruit:</strong> ${escapeHtml(m.fruit)}</div>
       ${prayersData ? `
         <details class="decade-toggle" open>
           <summary>Pray Decade ${m.num}</summary>
           ${renderPrayer("Our Father", prayersData.our_father)}
-          ${renderHailMarys(10)}
+          ${beadsHtml}
           ${renderPrayer("Glory Be", prayersData.glory_be)}
           ${renderPrayer("Fatima Prayer", prayersData.fatima)}
         </details>
       ` : ""}
     </div>
-  `).join("");
+  `;
+  }).join("");
 
   const closingHtml = prayersData ? `
     <div class="rosary-section">
